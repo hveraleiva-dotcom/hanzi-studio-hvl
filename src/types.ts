@@ -15,6 +15,7 @@ export interface HanziEntry {
   tone: ToneNumber;
   meaning: string;
   level: HanziLevel;
+  levels?: HanziLevel[];
   radical: string;
   strokes: number;
   tip: string;

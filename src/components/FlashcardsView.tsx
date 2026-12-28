@@ -11,7 +11,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { HanziEntry, HanziLevel, UserStats } from '../types';
-import { TONE_META } from '../utils/hanziData';
+import { TONE_META, entryMatchesLevel } from '../utils/hanziData';
 import { speakMandarin } from '../utils/speech';
 
 type DeckFilter = 'Todos' | HanziLevel | 'Por repasar' | 'Favoritos';
@@ -40,6 +40,7 @@ export function FlashcardsView({
   onOpenInWriter,
 }: FlashcardsViewProps) {
   const [deckFilter, setDeckFilter] = useState<DeckFilter>('HSK 1');
+  const [cumulativePdf, setCumulativePdf] = useState(true);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [showPinyinFront, setShowPinyinFront] = useState(false);
@@ -51,7 +52,7 @@ export function FlashcardsView({
       if (deckFilter === 'Todos') return true;
       if (deckFilter === 'Por repasar') return !prog?.mastered;
       if (deckFilter === 'Favoritos') return Boolean(prog?.favorite);
-      return item.level === deckFilter;
+      return entryMatchesLevel(item, deckFilter, cumulativePdf);
     });
 
     if (shuffleSeed === 0) return base;
@@ -61,12 +62,12 @@ export function FlashcardsView({
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
-  }, [characters, deckFilter, shuffleSeed, stats.progressByChar]);
+  }, [characters, deckFilter, cumulativePdf, shuffleSeed, stats.progressByChar]);
 
   useEffect(() => {
     setIndex(0);
     setFlipped(false);
-  }, [deckFilter, shuffleSeed]);
+  }, [deckFilter, cumulativePdf, shuffleSeed]);
 
   const safeIndex = deck.length > 0 ? Math.min(index, deck.length - 1) : 0;
   const current = deck[safeIndex];
@@ -109,6 +110,15 @@ export function FlashcardsView({
         </div>
 
         <div className="flashcards-toggles">
+          {(deckFilter === 'HSK 2' || deckFilter === 'HSK 3') && (
+            <button
+              type="button"
+              className={`btn-soft ${!cumulativePdf ? 'is-selected' : ''}`}
+              onClick={() => setCumulativePdf((v) => !v)}
+            >
+              <span>{cumulativePdf ? 'PDF completo' : 'Solo nuevos'}</span>
+            </button>
+          )}
           <button
             type="button"
             className={`btn-soft ${showPinyinFront ? 'is-selected' : ''}`}

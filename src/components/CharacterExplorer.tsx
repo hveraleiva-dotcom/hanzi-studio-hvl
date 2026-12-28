@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { HanziEntry, HanziLevel, ToneNumber, UserStats } from '../types';
-import { TONE_META, extractCjkSequence } from '../utils/hanziData';
+import { TONE_META, entryMatchesLevel, extractCjkSequence } from '../utils/hanziData';
 import { speakMandarin } from '../utils/speech';
 
 type FilterTab = 'Todos' | HanziLevel | 'Favoritos' | 'Por repasar';
@@ -44,6 +44,7 @@ export function CharacterExplorer({
   onRemoveCustomChar,
 }: CharacterExplorerProps) {
   const [filter, setFilter] = useState<FilterTab>('HSK 1');
+  const [cumulativePdf, setCumulativePdf] = useState(true);
   const [query, setQuery] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
 
@@ -64,7 +65,7 @@ export function CharacterExplorer({
         filter !== 'Todos' &&
         filter !== 'Favoritos' &&
         filter !== 'Por repasar' &&
-        item.level !== filter
+        !entryMatchesLevel(item, filter, cumulativePdf)
       ) {
         return false;
       }
@@ -83,7 +84,31 @@ export function CharacterExplorer({
         )
       );
     });
-  }, [characters, filter, query, stats.progressByChar]);
+  }, [characters, filter, cumulativePdf, query, stats.progressByChar]);
+
+  const tabCounts = useMemo(() => {
+    const counts: Partial<Record<FilterTab, number>> = {
+      Todos: characters.length,
+      Radicales: 0,
+      'HSK 1': 0,
+      'HSK 2': 0,
+      'HSK 3': 0,
+      Personalizado: 0,
+      Favoritos: 0,
+      'Por repasar': 0,
+    };
+    for (const c of characters) {
+      const prog = stats.progressByChar[c.char];
+      if (prog?.favorite) counts.Favoritos = (counts.Favoritos ?? 0) + 1;
+      if (!prog?.mastered) counts['Por repasar'] = (counts['Por repasar'] ?? 0) + 1;
+      if (entryMatchesLevel(c, 'Radicales', true)) counts.Radicales = (counts.Radicales ?? 0) + 1;
+      if (entryMatchesLevel(c, 'HSK 1', cumulativePdf)) counts['HSK 1'] = (counts['HSK 1'] ?? 0) + 1;
+      if (entryMatchesLevel(c, 'HSK 2', cumulativePdf)) counts['HSK 2'] = (counts['HSK 2'] ?? 0) + 1;
+      if (entryMatchesLevel(c, 'HSK 3', cumulativePdf)) counts['HSK 3'] = (counts['HSK 3'] ?? 0) + 1;
+      if (c.level === 'Personalizado') counts.Personalizado = (counts.Personalizado ?? 0) + 1;
+    }
+    return counts;
+  }, [characters, stats.progressByChar, cumulativePdf]);
 
   const masteredCount = useMemo(() => {
     return characters.filter((c) => stats.progressByChar[c.char]?.mastered).length;
@@ -250,6 +275,7 @@ export function CharacterExplorer({
             onClick={() => setFilter(tab)}
           >
             {tab === 'Personalizado' ? 'Mi Lista' : tab}
+            {typeof tabCounts[tab] === 'number' ? ` (${tabCounts[tab]})` : ''}
           </button>
         ))}
       </div>
@@ -257,6 +283,19 @@ export function CharacterExplorer({
       <div className="explorer-summary-row">
         <span>
           Mostrando <strong>{filtered.length}</strong> caracteres
+          {(filter === 'HSK 2' || filter === 'HSK 3') && (
+            <>
+              {' · '}
+              <button
+                type="button"
+                className="btn-soft"
+                style={{ padding: '3px 10px', fontSize: '0.78rem', marginLeft: 4 }}
+                onClick={() => setCumulativePdf((v) => !v)}
+              >
+                {cumulativePdf ? 'Ver solo nuevos del nivel' : 'Ver lista completa PDF'}
+              </button>
+            </>
+          )}
         </span>
         <span>
           Dominados en total: <strong>{masteredCount}</strong> / {characters.length}
@@ -299,7 +338,11 @@ export function CharacterExplorer({
                   onClick={() => onSelectForWriting(item.char)}
                 >
                   <div className="char-card-top">
-                    <span className="char-card-level">{item.level}</span>
+                    <span className="char-card-level">
+                      {filter === 'HSK 1' || filter === 'HSK 2' || filter === 'HSK 3'
+                        ? filter
+                        : item.level}
+                    </span>
                     <div className="char-card-badges">
                       {prog?.favorite && (
                         <Heart size={14} className="badge-fav" fill="currentColor" />

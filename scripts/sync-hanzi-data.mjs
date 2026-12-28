@@ -7,6 +7,8 @@ const outDir = path.join(root, 'public/hanzi-data');
 
 const filesToScan = [
   path.join(root, 'src/data/characters.ts'),
+  path.join(root, 'src/data/hskExtraCharacters.ts'),
+  path.join(root, 'src/data/hskLevels.ts'),
   path.join(root, 'src/data/strokeRules.ts'),
 ];
 

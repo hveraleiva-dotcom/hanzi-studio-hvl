@@ -1,5 +1,28 @@
 import type { CharacterJson } from 'hanzi-writer';
-import type { ToneNumber } from '../types';
+import type { HanziEntry, HanziLevel, ToneNumber } from '../types';
+
+export function firstHskLevel(entry: HanziEntry): HanziLevel | null {
+  const levels = entry.levels ?? [entry.level];
+  if (levels.includes('HSK 1')) return 'HSK 1';
+  if (levels.includes('HSK 2')) return 'HSK 2';
+  if (levels.includes('HSK 3')) return 'HSK 3';
+  return null;
+}
+
+export function entryMatchesLevel(
+  entry: HanziEntry,
+  level: HanziLevel,
+  cumulative = true,
+): boolean {
+  if (level === 'Personalizado') return entry.level === 'Personalizado';
+  if (level === 'Radicales') {
+    return entry.levels ? entry.levels.includes('Radicales') : entry.level === 'Radicales';
+  }
+  if (!cumulative) {
+    return firstHskLevel(entry) === level;
+  }
+  return entry.levels ? entry.levels.includes(level) : entry.level === level;
+}
 
 const memoryCache = new Map<string, CharacterJson>();
 

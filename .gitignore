@@ -11,6 +11,9 @@ dist/
 # Local env files
 *.local
 
+# Local reference PDFs (do not publish source PDFs)
+*.pdf
+
 # OS metadata
 .DS_Store
 Thumbs.db

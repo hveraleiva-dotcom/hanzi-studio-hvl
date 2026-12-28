@@ -1,6 +1,8 @@
 import type { HanziEntry } from '../types';
+import { HSK_EXTRA_CHARACTERS } from './hskExtraCharacters';
+import { getLevelsForChar } from './hskLevels';
 
-export const BUILTIN_CHARACTERS: HanziEntry[] = [
+const CORE_CHARACTERS: HanziEntry[] = [
   // ==================== RADICALES ESENCIALES ====================
   {
     char: '一',
@@ -2844,3 +2846,16 @@ export const BUILTIN_CHARACTERS: HanziEntry[] = [
     ],
   },
 ];
+
+const seenChars = new Set<string>();
+export const BUILTIN_CHARACTERS: HanziEntry[] = [
+  ...CORE_CHARACTERS.map((entry) => ({
+    ...entry,
+    levels: getLevelsForChar(entry.char, entry.level),
+  })),
+  ...HSK_EXTRA_CHARACTERS,
+].filter((entry) => {
+  if (seenChars.has(entry.char)) return false;
+  seenChars.add(entry.char);
+  return true;
+});

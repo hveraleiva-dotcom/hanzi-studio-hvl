@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Award, Check, Flame, RefreshCw, Volume2, X } from 'lucide-react';
 import type { HanziEntry, HanziLevel, ToneNumber } from '../types';
-import { TONE_META } from '../utils/hanziData';
+import { TONE_META, entryMatchesLevel } from '../utils/hanziData';
 import { speakMandarin } from '../utils/speech';
 
 type GameKind = 'meaning' | 'tones' | 'memory';
@@ -42,7 +42,9 @@ export function GamesView({
 
   const pool = useMemo(() => {
     const list = characters.filter(
-      (c) => c.level !== 'Personalizado' && (scope === 'Todos' || c.level === scope),
+      (c) =>
+        c.level !== 'Personalizado' &&
+        (scope === 'Todos' || entryMatchesLevel(c, scope, true)),
     );
     return list.length >= 6 ? list : characters;
   }, [characters, scope]);
